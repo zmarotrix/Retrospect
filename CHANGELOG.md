@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.2, 2026-12-02
+
+- The character list shows each class's own icon with the level on a tag at its corner, and full names (First Last). A character
+  that hasn't logged in since Retrospect began saving them shows its first name until it next does. The gold moves under the name to leave it the room.
+
 ## 0.11.1, 2026-11-23
 
 - The readout on the gold chart is a rounded box in Retrospect's colour, as in the suite's new windows.

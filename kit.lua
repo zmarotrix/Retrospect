@@ -51,10 +51,11 @@ local QUALITY = {
 function Kit.ClassColor(token) return CLASS[token] or C.text end
 function Kit.QualityColor(q) return QUALITY[q] or C.text end
 
----A character's name in its class colour.
-function Kit.Name(c)
+---A character's name in its class colour; full = true gives First Last where it is known (the rail and
+---headings, which have the room). Grids and lists keep the first name.
+function Kit.Name(c, full)
   if not c then return "?" end
-  return UI.Code(Kit.ClassColor(c.class)) .. tostring(c.name) .. "|r"
+  return UI.Code(Kit.ClassColor(c.class)) .. tostring(full and c.full or c.name) .. "|r"
 end
 
 -------------------------------------------------------------------------------------------

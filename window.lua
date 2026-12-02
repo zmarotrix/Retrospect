@@ -141,49 +141,79 @@ local function fillRail()
   win.railGold:SetText(Kit.Money(totalGold()))
 end
 
--- A badge: white figures with the game's black outline on a deepened colour, edged in the colour
--- itself. The suite's fonts have old-style figures (uneven heights, tails) and a black shadow, which
--- smudges dark text; the game's number font is made for figures this small, and reads on any class.
-local BADGE_DEEPEN = .45
+-- A row: the class's own icon with the level on a small tag at its corner, the full name across the
+-- top (with today's count at the right), and where or when under it with the gold at the right, so a
+-- long First Last name has the row's width. The level is the game's outlined number font: the suite's
+-- fonts have old-style figures and a shadow that smudge at this size.
+local ICON = 30
+local TAG_W, TAG_H = 20, 13
+local MONEY_W = 78   -- room kept for the gold under a long place name
+local FLAG_W = 22    -- room kept for today's count beside a long name
 
-local function paintBadge(badge, color)
-  local fill = UI.Mix(color, { 0, 0, 0 }, BADGE_DEEPEN)
-  badge.edge:SetColorTexture(color[1], color[2], color[3], 1)
-  badge.fill:SetColorTexture(fill[1], fill[2], fill[3], 1)
+---A class's icon on a texture: the game's atlas, else the classic class circles. False if neither.
+local function classIcon(t, class)
+  local atlas = "classicon-" .. string.lower(tostring(class))
+  local info = R.In("C_Texture", "GetAtlasInfo", atlas)
+  if t.SetAtlas and info then
+    t:SetAtlas(atlas)
+    t:SetTexCoord(0, 1, 0, 1)
+    return true
+  end
+  local coords = rawget(_G, "CLASS_ICON_TCOORDS") and CLASS_ICON_TCOORDS[class]
+  if coords then
+    t:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+    t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+    return true
+  end
+  return false
 end
+Window.ClassIcon = classIcon
 
 local function createRailRow(row, content)
-  row.badge = CreateFrame("Frame", nil, content)
-  row.badge:SetSize(26, 26)
-  row.badge:SetPoint("LEFT", 8, 0)
-  row.badge.edge = UI.Tex(row.badge, "BACKGROUND", 0, C.black)
-  row.badge.edge:SetAllPoints()
-  row.badge.fill = UI.Tex(row.badge, "BACKGROUND", 1)
-  row.badge.fill:SetPoint("TOPLEFT", 1, -1)
-  row.badge.fill:SetPoint("BOTTOMRIGHT", -1, 1)
-  row.badge.text = UI.Text(row.badge, "bold", 13, { 1, 1, 1 })
-  row.badge.text:SetFontObject(rawget(_G, "NumberFontNormal") or UI.Font("bold", 13, "OUTLINE"))
-  row.badge.text:SetTextColor(1, 1, 1)
-  row.badge.text:SetJustifyH("CENTER")
-  row.badge.text:SetPoint("CENTER")
-  row.name = UI.Text(content, "body", 14)
-  row.name:SetPoint("TOPLEFT", row.badge, "TOPRIGHT", 8, 1)
-  row.name:SetWordWrap(false)
-  row.meta = UI.Text(content, "body", 12, C.muted)
-  row.meta:SetPoint("BOTTOMLEFT", row.badge, "BOTTOMRIGHT", 8, -1)
-  row.meta:SetWordWrap(false)
-  row.money = UI.Text(content, "body", 12, C.muted)
-  row.money:SetPoint("TOPRIGHT", -8, -8)
-  row.money:SetJustifyH("RIGHT")
-  row.flag = UI.Text(content, "bold", 11, { 1, 1, 1 })
-  row.flag:SetPoint("BOTTOMRIGHT", -8, 7)
+  row.icon = CreateFrame("Frame", nil, content)
+  row.icon:SetSize(ICON, ICON)
+  row.icon:SetPoint("LEFT", 8, 0)
+  -- a class colour square, only where the client has no icon for the class
+  row.icon.fill = UI.Tex(row.icon, "BACKGROUND", 0)
+  row.icon.fill:SetPoint("TOPLEFT", 2, -2)
+  row.icon.fill:SetPoint("BOTTOMRIGHT", -2, 2)
+  row.icon.art = row.icon:CreateTexture(nil, "ARTWORK")
+  row.icon.art:SetAllPoints()
+  row.icon.mark = UI.Mark(row.icon, "retrospect", ICON)
+  row.icon.mark:SetAllPoints()
+  row.tag = CreateFrame("Frame", nil, row.icon)
+  row.tag:SetSize(TAG_W, TAG_H)
+  row.tag:SetPoint("BOTTOMRIGHT", 5, -3)
+  row.tag:SetFrameLevel(row.icon:GetFrameLevel() + 2)
+  row.tag.back = UI.Tex(row.tag, "BACKGROUND", 0, { 0, 0, 0, .85 })
+  row.tag.back:SetAllPoints()
+  row.tag.edge = UI.Round(row.tag, "BORDER", 0, 3, "line")
+  row.tag.text = row.tag:CreateFontString(nil, "OVERLAY")
+  row.tag.text:SetFontObject(rawget(_G, "NumberFontNormalSmall") or UI.Font("bold", 10, "OUTLINE"))
+  row.tag.text:SetTextColor(1, 1, 1)
+  row.tag.text:SetPoint("CENTER", 0, 0)
+  row.flag = UI.Text(content, "bold", 12, { 1, 1, 1 })
+  row.flag:SetPoint("TOPRIGHT", -8, -7)
   row.flag:SetJustifyH("RIGHT")
+  row.name = UI.Text(content, "body", 14)
+  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 9, 2)
+  row.name:SetPoint("TOPRIGHT", content, "TOPRIGHT", -(8 + FLAG_W), -5)
+  row.name:SetWordWrap(false)
+  row.money = UI.Text(content, "body", 12, C.muted)
+  row.money:SetPoint("BOTTOMRIGHT", -8, 6)
+  row.money:SetJustifyH("RIGHT")
+  row.meta = UI.Text(content, "body", 12, C.muted)
+  row.meta:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 9, -2)
+  row.meta:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -(8 + MONEY_W), 6)
+  row.meta:SetWordWrap(false)
 end
 
 local function updateRailRow(row, item)
   if item.all then
-    paintBadge(row.badge, UI.Accent("retrospect"))
-    row.badge.text:SetText("All")
+    row.icon.mark:Show()
+    row.icon.art:Hide()
+    row.icon.fill:Hide()
+    row.tag:Hide()
     row.name:SetText("All characters")
     local n = #R.Today:Events()
     row.meta:SetText(n == 1 and "1 thing on today's list" or n .. " things on today's list")
@@ -192,10 +222,17 @@ local function updateRailRow(row, item)
     return
   end
   local c = item.c
-  paintBadge(row.badge, Kit.ClassColor(c.class))
-  row.badge.text:SetText(c.level or "?")
+  row.icon.mark:Hide()
+  local drawn = c.class and classIcon(row.icon.art, c.class)
+  row.icon.art:SetShown(drawn and true or false)
+  local cc = Kit.ClassColor(c.class)
+  row.icon.fill:SetColorTexture(cc[1], cc[2], cc[3], 1)
+  row.icon.fill:SetShown(not drawn)
+  row.tag.text:SetText(tostring(c.level or "?"))
+  row.tag.edge:SetColor(cc, .9)
+  row.tag:Show()
   local mine = item.key == Store:MyKey()
-  row.name:SetText(Kit.Name(c) .. (mine and " |cff6fdc6f•|r" or ""))
+  row.name:SetText(Kit.Name(c, true) .. (mine and " |cff6fdc6f•|r" or ""))
   row.meta:SetText(mine and (c.zone or "Here") or R.Today.Ago(c.seen))
   row.money:SetText(c.money and Kit.Money(c.money) or "")
   local n = #R.Today:For(item.key)
@@ -319,7 +356,7 @@ local function build()
   win.railGold = UI.Text(foot, "body", 15)
   win.railGold:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
   win.rail = UI.List(rail, {
-    rowHeight = 42,
+    rowHeight = 44,
     createRow = createRailRow,
     updateRow = updateRailRow,
     onClick = function(item)
@@ -374,7 +411,7 @@ local function applyScope()
   bar:SetCount("today", not key and #R.Today:Events() or nil)
   if key then
     local c = Store:Get(key)
-    win:SetSub(string.format("%s · %s", tostring(c.name), key == Store:MyKey() and "logged in now" or ("as last seen " .. R.Today.Ago(c.seen))))
+    win:SetSub(string.format("%s · %s", tostring(c.full or c.name), key == Store:MyKey() and "logged in now" or ("as last seen " .. R.Today.Ago(c.seen))))
     win.search.placeholder:SetText(string.format("Search %s's things…", tostring(c.name)))
   else
     local n = #Store:List()

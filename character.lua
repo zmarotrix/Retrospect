@@ -28,7 +28,7 @@ end
 
 local function fillHead(frame, key)
   local c = Store:Get(key)
-  frame.name:SetText(Kit.Name(c))
+  frame.name:SetText(Kit.Name(c, true))
   local who = string.format("Level %s %s %s%s", tostring(c.level or "?"), tostring(c.race or ""), c.spec and (c.spec .. " ") or "", classWord(c))
   frame.facts:SetText(who .. (c.guild and (" · <" .. c.guild .. ">") or ""))
   return c
